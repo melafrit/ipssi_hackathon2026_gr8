@@ -13,7 +13,6 @@ app.get("/", (req, res) => {
   res.send("API OK !");
 });
 
-const DB_NAME = "hackathon-26";
 const MONGO_URI = `mongodb://localhost:27017/${process.env.DB_NAME}`;
 
 mongoose.connect(MONGO_URI)
