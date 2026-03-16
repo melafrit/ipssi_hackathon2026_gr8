@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState } from "react";
 import {
   UploadCloud,
   Send,
@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import DropZone from "../components/DropZone";
 import FileItem from "../components/FileItem";
+import { useDocumentUpload } from "../hooks/useDocumentUpload";
 
 // card stats
 function StatCard({ label, value, color }) {
@@ -44,30 +45,16 @@ function EmptyState() {
 // Page principale 
 export default function UploadPage() {
   const [isDragging, setIsDragging] = useState(false);
-  const [files, setFiles] = useState([]);
-  const [submitted, setSubmitted] = useState(false);
-
-  /// TEST | Validation fichier
-  const addFiles = useCallback((rawFiles) => {
-    const items = Array.from(rawFiles).map((f) => ({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      file: f, name: f.name, size: f.size, type: f.type, status: "idle", error: null,
-    }));
-    setFiles((prev) => [...prev, ...items]);
-    setSubmitted(false);
-  }, []);
-
-  const removeFile = useCallback((id) => setFiles((prev) => prev.filter((f) => f.id !== id)), []);
-  const clearAll   = useCallback(() => { setFiles([]); setSubmitted(false); }, []);
-  const uploadAll  = useCallback(() => { if (files.length) setSubmitted(true); }, [files]);
-
-  const isUploading = false;
-  const stats = { total: files.length, idle: submitted ? 0 : files.length, uploading: 0, success: submitted ? files.length : 0, error: 0 };
+  const { files, stats, isUploading, addFiles, removeFile, uploadAll, clearAll } =
+    useDocumentUpload();
 
   const hasFiles = files.length > 0;
-  const allDone  = submitted && hasFiles;
-  const hasIdle  = hasFiles && !submitted;
-  /// FIN TEST
+  const allDone =
+    hasFiles &&
+    stats.idle === 0 &&
+    stats.uploading === 0 &&
+    stats.success + stats.error > 0;
+  const hasIdle = stats.idle > 0;
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 animate-fade-in">
