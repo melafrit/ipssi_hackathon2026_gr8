@@ -59,6 +59,21 @@ async function createExtractedDocument(req, res, next) {
   }
 }
 
+async function getExtractedDocuments(_req, res, next) {
+  try {
+    const documents = await ExtractedDocument.find({})
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({ 
+      message: "Documents récupérés",
+      documents,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function processDocuments(req, res, next) {
   if (!req.files?.length) {
     return res.status(400).json({ message: "Aucun fichier recu" });
@@ -81,5 +96,6 @@ async function processDocuments(req, res, next) {
 
 module.exports = {
   createExtractedDocument,
+  getExtractedDocuments,
   processDocuments,
 };

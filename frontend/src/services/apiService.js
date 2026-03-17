@@ -35,4 +35,9 @@ export const processDocuments = (formData, onProgress) =>
     },
   });
 
+ /**
+ * Recupère les données de mongodb dans la collection extracted_documents
+ */
+  export const getExtractedDocuments = () => api.get("/documents/extracted"); 
+
 export default api;
