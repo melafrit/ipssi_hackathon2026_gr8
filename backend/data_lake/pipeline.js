@@ -5,6 +5,7 @@ const dataLakeRoot = __dirname;
 const bronzeDir = path.join(dataLakeRoot, "bronze");
 const silverDir = path.join(dataLakeRoot, "silver");
 const goldDir = path.join(dataLakeRoot, "gold");
+const processedDir = path.join(dataLakeRoot, "processed");
 
 function ensureDirectory(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true });
@@ -23,6 +24,40 @@ function buildJsonPath(layerDir, documentName) {
 function writeJson(filePath, data) {
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
   return filePath;
+}
+
+function buildArchivedSourcePath(documentName) {
+  ensureDirectory(processedDir);
+
+  const sourceExtension = path.extname(documentName);
+  const baseName = getFileName(documentName);
+  let archivedFilePath = path.join(processedDir, `${baseName}${sourceExtension}`);
+  let duplicateIndex = 1;
+
+  while (fs.existsSync(archivedFilePath)) {
+    archivedFilePath = path.join(
+      processedDir,
+      `${baseName}-${duplicateIndex}${sourceExtension}`
+    );
+    duplicateIndex += 1;
+  }
+
+  return archivedFilePath;
+}
+
+function archiveSourceDocument(documentName) {
+  const sourcePath = path.join(bronzeDir, path.basename(documentName));
+
+  if (!fs.existsSync(sourcePath)) {
+    console.warn("Source introuvable, archivage ignore :", sourcePath);
+    return null;
+  }
+
+  const archivedPath = buildArchivedSourcePath(documentName);
+  fs.renameSync(sourcePath, archivedPath);
+
+  console.log("Source archivee :", archivedPath);
+  return archivedPath;
 }
 
 function removeEmptyValues(value) {
@@ -166,12 +201,14 @@ function runPipelineForDocument(ocrData) {
   const bronzeResult = bronze(ocrData);
   const silverResult = silver(ocrData);
   const goldResult = gold(ocrData);
+  const archivedSourcePath = archiveSourceDocument(ocrData.document);
 
   return {
     document: ocrData.document,
     bronze: bronzeResult.filePath,
     silver: silverResult.filePath,
     gold: goldResult.filePath,
+    archivedSource: archivedSourcePath,
     goldPayload: goldResult.payload,
   };
 }
@@ -187,4 +224,5 @@ module.exports = {
   gold,
   runPipeline,
   removeEmptyValues,
+  archiveSourceDocument,
 };
