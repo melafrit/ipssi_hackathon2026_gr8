@@ -11,6 +11,26 @@ function checkIntraDoc(doc) {
     });
   }
 
+  if (doc.docType === "facture") {
+    const ht = doc.data?.montantHT;
+    const ttc = doc.data?.montantTTC;
+    const taux = doc.data?.tauxTVA;
+    if (
+      typeof ht === "number" &&
+      typeof ttc === "number" &&
+      typeof taux === "number"
+    ) {
+      const attendu = +(ht * (1 + taux / 100)).toFixed(2);
+      if (Math.abs(ttc - attendu) > 0.01) {
+        anomalies.push({
+          type: "TVA_INCOHERENTE",
+          message: `Montant TTC incohérent dans ${doc.id} (attendu ${attendu}, trouvé ${ttc})`,
+          docsImpliques: [doc.id],
+        });
+      }
+    }
+  }
+
   return anomalies;
 }
 
