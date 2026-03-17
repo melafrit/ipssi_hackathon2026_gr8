@@ -68,11 +68,11 @@ export default function UploadPage() {
           </span>
         </div>
         <h1 className="text-xl sm:text-2xl font-bold text-surface-900 leading-tight">
-          Validation automatique
+          Traitement de documents
         </h1>
         <p className="text-sm text-surface-500 mt-1">
-          Déposez vos documents administratifs (factures, Kbis, URSSAF…) pour
-          les analyser via notre moteur IA.
+          Déposez vos documents administratifs (factures etc..) au format PDF ou image,
+          puis lancez l'extraction pour obtenir les données structurées.
         </p>
       </div>
 
@@ -116,10 +116,10 @@ export default function UploadPage() {
       {/* stats */}
       {hasFiles && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 animate-slide-up">
-          <StatCard label="Total"    value={stats.total}    color="slate" />
-          <StatCard label="En attente" value={stats.idle}   color="blue"  />
-          <StatCard label="Validés"  value={stats.success}  color="green" />
-          <StatCard label="Erreurs"  value={stats.error}    color="red"   />
+          <StatCard label="Total" value={stats.total} color="slate" />
+          <StatCard label="En attente" value={stats.idle} color="blue" />
+          <StatCard label="Traités" value={stats.success} color="green" />
+          <StatCard label="Erreurs" value={stats.error} color="red" />
         </div>
       )}
 
@@ -127,14 +127,9 @@ export default function UploadPage() {
       {allDone && stats.error === 0 && (
         <div className="mt-4 flex items-center gap-3 p-4 rounded-xl bg-success-50 border border-success-500/20 animate-slide-up">
           <CheckCircle2 size={18} className="text-success-600 flex-shrink-0" />
-          <div>
-            <p className="text-sm font-semibold text-success-700">
-              Analyse terminée avec succès
-            </p>
-            <p className="text-xs text-success-600 mt-0.5">
-              Consultez le Dashboard pour voir les résultats de validation.
-            </p>
-          </div>
+          <p className="text-sm font-semibold text-success-700">
+            Traitement terminé — données extraites ci-dessous.
+          </p>
         </div>
       )}
 

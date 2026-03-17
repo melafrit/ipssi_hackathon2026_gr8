@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { uploadDocuments } from "../services/apiService";
+import { analyzeDocument } from "../services/apiService";
 
 const TYPE_ACCEPTES = [
   "application/pdf",
@@ -57,6 +57,8 @@ export function useDocumentUpload() {
   }, []);
 
   const uploadAll = useCallback(async () => {
+    if (isUploading) return;
+
     const pending = files.filter((f) => f.status === "idle");
     if (!pending.length) return;
 
@@ -70,9 +72,11 @@ export function useDocumentUpload() {
         formData.append("document", item.file);
 
         try {
-          const result = await uploadDocuments(formData, (pct) =>
+          const response = await analyzeDocument(formData, (pct) =>
             updateFile(item.id, { progress: pct })
           );
+          const result = Array.isArray(response) ? response[0] || null : response;
+
           updateFile(item.id, { status: "success", progress: 100, result });
         } catch (err) {
           updateFile(item.id, { status: "error", error: err.message });
@@ -81,7 +85,7 @@ export function useDocumentUpload() {
     );
 
     setIsUploading(false);
-  }, [files, updateFile]);
+  }, [files, isUploading, updateFile]);
 
   const clearAll = useCallback(() => {
     setFiles([]);
