@@ -1,0 +1,36 @@
+version: "3"
+
+services:
+  ocr-service:
+    build:
+      context: ./backend/ocr-service
+      dockerfile: Dockerfile
+    container_name: ocr-service
+    restart: always
+    ports:
+      - "8000:8000"
+
+  airflow:
+    build:
+      context: ./backend/airflow
+      dockerfile: Dockerfile
+    container_name: airflow
+    restart: always
+    depends_on:
+      - ocr-service
+    environment:
+      - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - PROJECT_ROOT=/opt/project
+      - AIRFLOW_PIPELINE_INPUT_DIR=/opt/project/backend/data_lake/bronze
+      - AIRFLOW_PIPELINE_WORK_DIR=/opt/project/backend/data_lake/_airflow
+      - OCR_SERVICE_URL=http://ocr-service:8000/ocr
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./backend/airflow/dags:/opt/airflow/dags
+      - ./:/opt/project
+    command: >
+      bash -c "airflow db migrate &&
+      airflow users create --username airflow --password airflow --firstname admin --lastname admin --role Admin --email admin@example.com || true &&
+      airflow webserver & airflow scheduler"

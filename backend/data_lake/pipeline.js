@@ -1,79 +1,190 @@
-const path = require("path");
 const fs = require("fs");
+const path = require("path");
 
-function bronze(data) {
+const dataLakeRoot = __dirname;
+const bronzeDir = path.join(dataLakeRoot, "bronze");
+const silverDir = path.join(dataLakeRoot, "silver");
+const goldDir = path.join(dataLakeRoot, "gold");
 
-    const fileName = getFileName(data.document);
-
-    const bronze = {
-        document: data.document,
-        text: data.text
-    };
-
-    const filePath = path.join(__dirname, "bronze", `${fileName}.json`);
-
-    fs.writeFileSync(filePath, JSON.stringify(bronze, null, 2));
-
-    console.log("Bronze créé :", filePath);
-    return filePath;
+function ensureDirectory(dirPath) {
+  fs.mkdirSync(dirPath, { recursive: true });
+  return dirPath;
 }
 
-function silver(data, extractedData) {
-
-    const fileName = getFileName(data.document);
-
-    const silver = {
-        document: data.document,
-        data: extractedData
-    };
-
-    const filePath = path.join(__dirname, "silver", `${fileName}.json`);
-
-    fs.writeFileSync(filePath, JSON.stringify(silver, null, 2));
-
-    console.log("Silver créé :", filePath);
-    return filePath;
+function getFileName(documentName = "document") {
+  return path.basename(documentName).replace(/\.[^/.]+$/, "");
 }
 
-function gold(documentName, silver) {
-
-    const cleanedData = {};
-
-    Object.entries(silver).forEach(([key, value]) => {
-
-        if (
-            value !== null &&
-            value !== undefined &&
-            value !== "" &&
-            !(typeof value === "object" && Object.keys(value).length === 0)
-        ) {
-            cleanedData[key] = value;
-        }
-
-    });
-
-    const fileName = getFileName(documentName);
-
-    const filePath = path.join(__dirname, "gold", `${fileName}.json`);
-
-    fs.writeFileSync(filePath, JSON.stringify(cleanedData, null, 2));
-
-    console.log("Gold créé :", filePath);
-    return filePath;
+function buildJsonPath(layerDir, documentName) {
+  ensureDirectory(layerDir);
+  return path.join(layerDir, `${getFileName(documentName)}.json`);
 }
 
-function getFileName(documentName){
-    return documentName.replace(/\.[^/.]+$/, "");
+function writeJson(filePath, data) {
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
+  return filePath;
 }
 
-function runPipeline(ocrData, extractedData) {
-    const bronzeResult = bronze(ocrData);
-    const silverResult = silver(ocrData, extractedData);
-    const goldResult = gold(ocrData.document, silverResult.data);
+function removeEmptyValues(value) {
+  if (Array.isArray(value)) {
+    const cleanedArray = value
+      .map(removeEmptyValues)
+      .filter(
+        (item) =>
+          item !== null &&
+          item !== undefined &&
+          item !== "" &&
+          !(typeof item === "object" && !Array.isArray(item) && Object.keys(item).length === 0)
+      );
 
-    return {bronze : bronzeResult, silver : silverResult, gold : goldResult};
+    return cleanedArray;
+  }
+
+  if (value && typeof value === "object") {
+    return Object.entries(value).reduce((acc, [key, currentValue]) => {
+      const cleanedValue = removeEmptyValues(currentValue);
+
+      const shouldKeep =
+        cleanedValue !== null &&
+        cleanedValue !== undefined &&
+        cleanedValue !== "" &&
+        !(typeof cleanedValue === "object" &&
+          !Array.isArray(cleanedValue) &&
+          Object.keys(cleanedValue).length === 0);
+
+      if (shouldKeep) {
+        acc[key] = cleanedValue;
+      }
+
+      return acc;
+    }, {});
+  }
+
+  return value;
+}
+
+function buildBronzePayload(ocrData) {
+  return {
+    layer: "bronze",
+    document: ocrData.document,
+    content_type: ocrData.content_type ?? null,
+    pages: ocrData.pages ?? null,
+    text: ocrData.text ?? null,
+    sorted_result: ocrData.sorted_result ?? null,
+    processed_at: new Date().toISOString(),
+  };
+}
+
+function buildSilverPayload(ocrData) {
+  return {
+    layer: "silver",
+    document: ocrData.document,
+    extracted_data: ocrData.sorted_result ?? {},
+    processed_at: new Date().toISOString(),
+  };
+}
+
+function buildGoldPayload(ocrData) {
+  return {
+    layer: "gold",
+    document: ocrData.document,
+    data: removeEmptyValues(ocrData.sorted_result ?? {}),
+    processed_at: new Date().toISOString(),
+  };
+}
+
+function bronze(ocrData) {
+  const payload = buildBronzePayload(ocrData);
+  const filePath = buildJsonPath(bronzeDir, ocrData.document);
+
+  writeJson(filePath, payload);
+  console.log("Bronze cree :", filePath);
+
+  return {
+    filePath,
+    payload,
+  };
+}
+
+function silver(ocrData) {
+  const payload = buildSilverPayload(ocrData);
+  const filePath = buildJsonPath(silverDir, ocrData.document);
+
+  writeJson(filePath, payload);
+  console.log("Silver cree :", filePath);
+
+  return {
+    filePath,
+    payload,
+  };
+}
+
+function gold(ocrData) {
+  const payload = buildGoldPayload(ocrData);
+  const filePath = buildJsonPath(goldDir, ocrData.document);
+
+  writeJson(filePath, payload);
+  console.log("Gold cree :", filePath);
+
+  return {
+    filePath,
+    payload,
+  };
+}
+
+function normalizeOcrResults(input) {
+  if (Array.isArray(input)) {
+    return input;
+  }
+
+  if (input && typeof input === "object") {
+    return [input];
+  }
+
+  throw new Error("Le pipeline attend un objet OCR ou un tableau d'objets OCR.");
+}
+
+function validateOcrData(ocrData) {
+  if (!ocrData || typeof ocrData !== "object") {
+    throw new Error("Resultat OCR invalide.");
+  }
+
+  if (!ocrData.document) {
+    throw new Error("Le resultat OCR doit contenir 'document'.");
+  }
+
+  if (ocrData.error) {
+    throw new Error(
+      `OCR en erreur pour '${ocrData.document}': ${ocrData.error}`
+    );
+  }
+}
+
+function runPipelineForDocument(ocrData) {
+  validateOcrData(ocrData);
+
+  const bronzeResult = bronze(ocrData);
+  const silverResult = silver(ocrData);
+  const goldResult = gold(ocrData);
+
+  return {
+    document: ocrData.document,
+    bronze: bronzeResult.filePath,
+    silver: silverResult.filePath,
+    gold: goldResult.filePath,
+    goldPayload: goldResult.payload,
+  };
+}
+
+function runPipeline(input) {
+  const results = normalizeOcrResults(input).map(runPipelineForDocument);
+  return Array.isArray(input) ? results : results[0];
 }
 
 module.exports = {
-    runPipeline
+  bronze,
+  silver,
+  gold,
+  runPipeline,
+  removeEmptyValues,
 };
