@@ -1,6 +1,8 @@
 const express = require("express");
 
 const {
+  createExtractedDocument,
+  getExtractedDocuments,
   processDocuments,
 } = require("../controllers/documentController");
 const {
@@ -8,6 +10,9 @@ const {
 } = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
+
+router.get("/extracted", getExtractedDocuments); 
+router.post("/extracted", createExtractedDocument);
 
 router.post("/process", uploadDocumentsMiddleware, processDocuments);
 

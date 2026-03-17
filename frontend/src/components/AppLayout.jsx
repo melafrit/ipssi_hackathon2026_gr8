@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { UploadCloud, Menu, X } from "lucide-react";
+import { UploadCloud, Menu, X, History} from "lucide-react";
 
 const validiaLogo = `${process.env.PUBLIC_URL}/ValidIA.png`;
 
 const navItems = [
-  { to: "/upload", icon: UploadCloud, label: "Déposer des docs" }
+  { to: "/upload", icon: UploadCloud, label: "Déposer des docs" },
+  { to: "/history", icon: History  , label: "Historique" },
 ];
 
 //  Sidebar 

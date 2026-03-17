@@ -1,9 +1,78 @@
+const ExtractedDocument = require("../models/ExtractedDocument");
+
 const {
   buildUploadedDocumentPayload,
 } = require("../services/documentStorageService");
 const {
   processUploadedDocumentsWithAirflow,
 } = require("../services/airflowService");
+
+const EXTRACTED_DOCUMENT_FIELDS = [
+  "type",
+  "date",
+  "siren",
+  "siret",
+  "company",
+  "city",
+  "client",
+  "total_ht",
+  "total_ttc",
+];
+
+function pickExtractedDocumentPayload(body) {
+  return EXTRACTED_DOCUMENT_FIELDS.reduce((accumulator, key) => {
+    accumulator[key] = normalizeRecordValue(body[key]);
+    return accumulator;
+  }, {});
+}
+
+function normalizeRecordValue(value) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  const normalizedValue = String(value).trim();
+
+  if (!normalizedValue) {
+    return null;
+  }
+
+  if (["null", "none", "undefined"].includes(normalizedValue.toLowerCase())) {
+    return null;
+  }
+
+  return normalizedValue;
+}
+
+async function createExtractedDocument(req, res, next) {
+  try {
+    const payload = pickExtractedDocumentPayload(req.body || {});
+
+    const extractedDocument = await ExtractedDocument.create(payload);
+
+    return res.status(201).json({
+      message: "Document enregistre en base",
+      document: extractedDocument,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getExtractedDocuments(_req, res, next) {
+  try {
+    const documents = await ExtractedDocument.find({})
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({ 
+      message: "Documents récupérés",
+      documents,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 async function processDocuments(req, res, next) {
   if (!req.files?.length) {
@@ -26,5 +95,7 @@ async function processDocuments(req, res, next) {
 }
 
 module.exports = {
+  createExtractedDocument,
+  getExtractedDocuments,
   processDocuments,
 };
