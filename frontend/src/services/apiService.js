@@ -19,23 +19,11 @@ api.interceptors.response.use(
   }
 );
 
-
 /**
- * Envoie un document au backend pour analyse OCR
+ * Envoie les documents au backend pour traitement (upload + pipeline Airflow)
  * @param {FormData} formData - doit inclure le champ "document"
  * @param {Function} onProgress - callback
  */
-export const analyzeDocument = (formData, onProgress) =>
-  api.post("/documents/analyze", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-    onUploadProgress: (evt) => {
-      if (onProgress && evt.total) {
-        const percent = Math.round((evt.loaded * 100) / evt.total);
-        onProgress(percent);
-      }
-    },
-  });
-
 export const processDocuments = (formData, onProgress) =>
   api.post("/documents/process", formData, {
     headers: { "Content-Type": "multipart/form-data" },
@@ -46,6 +34,5 @@ export const processDocuments = (formData, onProgress) =>
       }
     },
   });
-
 
 export default api;

@@ -24,10 +24,8 @@ const upload = multer({
   },
 });
 
-const uploadDocumentMiddleware = upload.single("document");
 const uploadDocumentsMiddleware = upload.array("documents", MAX_BATCH_FILES);
 
 module.exports = {
-  uploadDocumentMiddleware,
   uploadDocumentsMiddleware,
 };
