@@ -3,11 +3,10 @@ const path = require("path");
 
 const { datalakeAirflowPath } = require("../config/paths");
 
-const AIRFLOW_API_URL =
-  process.env.AIRFLOW_API_URL || "http://localhost:8080/api/v1";
-const AIRFLOW_DAG_ID = process.env.AIRFLOW_DAG_ID || "document_pipeline";
-const AIRFLOW_USERNAME = process.env.AIRFLOW_USERNAME || "airflow";
-const AIRFLOW_PASSWORD = process.env.AIRFLOW_PASSWORD || "airflow";
+const AIRFLOW_API_URL = process.env.AIRFLOW_API_URL;
+const AIRFLOW_DAG_ID = process.env.AIRFLOW_DAG_ID;
+const AIRFLOW_USERNAME = process.env.AIRFLOW_USERNAME;
+const AIRFLOW_PASSWORD = process.env.AIRFLOW_PASSWORD;
 const AIRFLOW_POLL_INTERVAL_MS =
   Number(process.env.AIRFLOW_POLL_INTERVAL_MS) || 2000;
 const AIRFLOW_TIMEOUT_MS = Number(process.env.AIRFLOW_TIMEOUT_MS) || 300000;
