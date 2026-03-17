@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 
 const documentRoutes = require("./src/routes/documentRoutes");
+const validationRoutes = require("./src/routes/validationRoutes");
 const { errorHandler } = require("./src/middleware/errorHandler");
 
 const app = express();
@@ -17,19 +18,23 @@ app.get("/", (_req, res) => {
 });
 
 app.use("/documents", documentRoutes);
+app.use("/validation", validationRoutes);
 app.use(errorHandler);
 
 const DB_NAME = process.env.DB_NAME;
 const MONGO_BASE_URI = process.env.MONGO || "mongodb://localhost:27017/";
-const MONGO_URI = `mongodb://localhost:27017/${process.env.DB_NAME}` || `${MONGO_BASE_URI}${DB_NAME}`;
+const MONGO_URI =
+  `mongodb://localhost:27017/${process.env.DB_NAME}` ||
+  `${MONGO_BASE_URI}${DB_NAME}`;
 
-mongoose.connect(MONGO_URI)
-.then(() => {
-  console.log(`Connecté à MongoDB`);
-  app.listen(PORT, () => {
-    console.log(`Serveur backend demarre sur le port ${PORT}`);
+mongoose
+  .connect(MONGO_URI)
+  .then(() => {
+    console.log(`Connecté à MongoDB`);
+    app.listen(PORT, () => {
+      console.log(`Serveur backend demarre sur le port ${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error("Erreur de connexion MongoDB :", error);
   });
-})
-.catch((error) => {
-  console.error("Erreur de connexion MongoDB :", error);
-});
