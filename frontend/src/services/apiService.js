@@ -21,12 +21,12 @@ api.interceptors.response.use(
 
 
 /**
- * Upload un document au backend 
+ * Envoie un document au backend pour analyse OCR
  * @param {FormData} formData - doit inclure le champ "document"
  * @param {Function} onProgress - callback
  */
-export const uploadDocuments = (formData, onProgress) =>
-  api.post("/documents/upload", formData, {
+export const analyzeDocument = (formData, onProgress) =>
+  api.post("/documents/analyze", formData, {
     headers: { "Content-Type": "multipart/form-data" },
     onUploadProgress: (evt) => {
       if (onProgress && evt.total) {

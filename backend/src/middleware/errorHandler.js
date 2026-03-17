@@ -14,6 +14,14 @@ function errorHandler(error, _req, res, _next) {
     });
   }
 
+  if (error?.statusCode) {
+    console.error("Erreur API :", error);
+    return res.status(error.statusCode).json({
+      message: error.message,
+      details: error.details,
+    });
+  }
+
   if (error) {
     console.error("Erreur API :", error);
     return res.status(500).json({
