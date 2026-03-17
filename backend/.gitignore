@@ -7,3 +7,4 @@ data_lake/_airflow
 data_lake/bronze
 data_lake/silver
 data_lake/gold
+data_lake/processed

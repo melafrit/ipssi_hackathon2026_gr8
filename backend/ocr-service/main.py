@@ -1,4 +1,5 @@
 import os
+import re
 from typing import List
 
 from fastapi import FastAPI, UploadFile, File
@@ -6,7 +7,27 @@ from ocr import extract_text_from_pdf, extract_text_from_image, extract_invoice_
 
 app = FastAPI()
 
-TEST_INVOICES_DIR = os.getenv("TEST_INVOICES_DIR", "test_invoices")
+_DOC_TYPE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("facture", re.compile(r"\bfacture(?:s)?\b", flags=re.IGNORECASE)),
+    ("devis", re.compile(r"\bdevis\b", flags=re.IGNORECASE)),
+    ("attestation", re.compile(r"\battestation(?:s)?\b", flags=re.IGNORECASE)),
+]
+
+
+def detect_document_type(raw_text: str) -> str:
+    text = raw_text or ""
+    best_type: str | None = None
+    best_count = 0
+
+    for doc_type, pattern in _DOC_TYPE_PATTERNS:
+        count = len(pattern.findall(text))
+        if count > best_count:
+            best_count = count
+            best_type = doc_type
+
+    if best_type is not None and best_count > 0:
+        return best_type
+    return "inconnu"
 
 """
 On récupère les fichiers (PDF ou images) uploadés et on extrait le texte de chaque page / image.
@@ -14,7 +35,8 @@ On retourne un json avec : le nom du document, le texte extrait et le nombre de 
 {
     "document": "nom_du_document.pdf",
     "text": "texte_extrait",
-    "pages": 10
+    "pages": 10,
+    "type": "facture" | "devis" | "attestation" | "inconnu",
     "sorted_result": {
         "date": "date_de_la_facture",
         "siren": "siren_de_la_facture",
@@ -44,6 +66,7 @@ async def run_ocr(files: List[UploadFile] = File(...)):
                     "text": text,
                     "pages": pages,
                     "content_type": content_type,
+                    "type": detect_document_type(text),
                     "sorted_result": extract_invoice_fields(text),
                 }
             )
@@ -56,6 +79,7 @@ async def run_ocr(files: List[UploadFile] = File(...)):
                     "text": text,
                     "pages": pages,
                     "content_type": content_type,
+                    "type": detect_document_type(text),
                     "sorted_result": extract_invoice_fields(text),
                 }
             )
