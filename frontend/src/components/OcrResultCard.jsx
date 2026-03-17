@@ -24,7 +24,7 @@ export default function OcrResultCard({ result }) {
     return null;
   }
 
-  const sortedResult = result.sorted_result || {};
+  const sortedResult = result.sorted_result || result.goldPayload?.data || {};
   const extractedText = typeof result.text === "string" ? result.text.trim() : "";
 
   return (
@@ -38,7 +38,7 @@ export default function OcrResultCard({ result }) {
             {result.content_type || "Type non renseigné"} · {buildPagesLabel(result.pages)}
           </p>
         </div>
-        <span className="badge-success self-start sm:self-auto">Réponse OCR reçue</span>
+        <span className="badge-success self-start sm:self-auto">Traitement Airflow terminé</span>
       </div>
 
       <div className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-2 xl:grid-cols-4">

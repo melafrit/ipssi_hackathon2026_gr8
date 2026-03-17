@@ -36,5 +36,16 @@ export const analyzeDocument = (formData, onProgress) =>
     },
   });
 
+export const processDocuments = (formData, onProgress) =>
+  api.post("/documents/process", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+    onUploadProgress: (evt) => {
+      if (onProgress && evt.total) {
+        const percent = Math.round((evt.loaded * 100) / evt.total);
+        onProgress(percent);
+      }
+    },
+  });
+
 
 export default api;
