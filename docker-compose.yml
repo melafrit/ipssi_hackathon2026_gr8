@@ -21,6 +21,7 @@ services:
     environment:
       - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
       - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__API__AUTH_BACKENDS=airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session 
       - PROJECT_ROOT=/opt/project
       - AIRFLOW_PIPELINE_INPUT_DIR=/opt/project/backend/data_lake/bronze
       - AIRFLOW_PIPELINE_WORK_DIR=/opt/project/backend/data_lake/_airflow

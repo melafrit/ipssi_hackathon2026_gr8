@@ -21,10 +21,15 @@ const statusConfig = {
     icon: <Loader2 size={12} className="animate-spin" />,
     label: "Envoi…",
   },
+  processing: {
+    badge: "badge-info",
+    icon: <Loader2 size={12} className="animate-spin" />,
+    label: "Airflow…",
+  },
   success: {
     badge: "badge-success",
     icon: <CheckCircle size={12} />,
-    label: "Analysé",
+    label: "Traité",
   },
   error: {
     badge: "badge-danger",
@@ -69,11 +74,11 @@ export default function FileItem({ item, onRemove }) {
             <span className="text-xs text-surface-400">{formatBytes(item.size)}</span>
 
             {/* barre progression */}
-            {item.status === "uploading" && (
+            {["uploading", "processing"].includes(item.status) && (
               <div className="flex-1 h-1 bg-surface-200 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-primary-500 rounded-full transition-all duration-300"
-                  style={{ width: `${item.progress}%` }}
+                  style={{ width: `${item.status === "processing" ? 100 : item.progress}%` }}
                 />
               </div>
             )}
@@ -86,7 +91,7 @@ export default function FileItem({ item, onRemove }) {
         </div>
 
         {/* bouton supprimer */}
-        {item.status !== "uploading" && (
+        {!["uploading", "processing"].includes(item.status) && (
           <button
             onClick={() => onRemove(item.id)}
             className="flex-shrink-0 p-1 rounded-md text-surface-400 hover:text-danger-500 hover:bg-danger-50 opacity-0 group-hover:opacity-100 transition-all duration-150"

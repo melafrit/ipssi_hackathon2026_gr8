@@ -9,6 +9,11 @@ DB_NAME=nom_de_la_db
 PORT=portBack
 OCR_SERVICE_URL=http://localhost:8000/ocr
 
+AIRFLOW_API_URL=http://localhost:8080/api/v1
+AIRFLOW_DAG_ID=document_pipeline
+AIRFLOW_USERNAME=airflow
+AIRFLOW_PASSWORD=airflow
+
 ## Démarrer le backend : 
 - cd backend
 - npm install

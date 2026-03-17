@@ -1,14 +1,14 @@
 const express = require("express");
 
 const {
-  analyzeDocument,
-  uploadDocumentToBronze,
+  processDocuments,
 } = require("../controllers/documentController");
-const { uploadDocumentMiddleware } = require("../middleware/uploadMiddleware");
+const {
+  uploadDocumentsMiddleware,
+} = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
-router.post("/analyze", uploadDocumentMiddleware, analyzeDocument);
-router.post("/upload", uploadDocumentMiddleware, uploadDocumentToBronze);
+router.post("/process", uploadDocumentsMiddleware, processDocuments);
 
 module.exports = router;

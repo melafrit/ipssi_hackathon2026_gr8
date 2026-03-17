@@ -6,6 +6,8 @@ const {
   MAX_FILE_SIZE_BYTES,
 } = require("../services/documentStorageService");
 
+const MAX_BATCH_FILES = 10;
+
 const storage = multer.diskStorage({
   destination: (_req, _file, callback) => {
     callback(null, ensureBronzeDirectory());
@@ -15,13 +17,15 @@ const storage = multer.diskStorage({
   },
 });
 
-const uploadDocumentMiddleware = multer({
+const upload = multer({
   storage,
   limits: {
     fileSize: MAX_FILE_SIZE_BYTES,
   },
-}).single("document");
+});
+
+const uploadDocumentsMiddleware = upload.array("documents", MAX_BATCH_FILES);
 
 module.exports = {
-  uploadDocumentMiddleware,
+  uploadDocumentsMiddleware,
 };

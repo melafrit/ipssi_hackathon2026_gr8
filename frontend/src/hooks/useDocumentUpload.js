@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { analyzeDocument } from "../services/apiService";
+import { processDocuments } from "../services/apiService";
 
 const TYPE_ACCEPTES = [
   "application/pdf",
@@ -64,25 +64,63 @@ export function useDocumentUpload() {
 
     setIsUploading(true);
 
-    await Promise.allSettled(
-      pending.map(async (item) => {
-        updateFile(item.id, { status: "uploading", progress: 0 });
+    pending.forEach((item) => {
+      updateFile(item.id, {
+        status: "uploading",
+        progress: 0,
+        error: null,
+      });
+    });
 
-        const formData = new FormData();
-        formData.append("document", item.file);
+    const formData = new FormData();
+    pending.forEach((item) => {
+      formData.append("documents", item.file);
+    });
 
-        try {
-          const response = await analyzeDocument(formData, (pct) =>
-            updateFile(item.id, { progress: pct })
-          );
-          const result = Array.isArray(response) ? response[0] || null : response;
+    try {
+      const response = await processDocuments(formData, (pct) => {
+        pending.forEach((item) => {
+          updateFile(item.id, {
+            status: pct >= 100 ? "processing" : "uploading",
+            progress: pct,
+          });
+        });
+      });
 
-          updateFile(item.id, { status: "success", progress: 100, result });
-        } catch (err) {
-          updateFile(item.id, { status: "error", error: err.message });
+      const processedDocuments = Array.isArray(response?.documents)
+        ? response.documents
+        : [];
+
+      pending.forEach((item, index) => {
+        const processedDocument = processedDocuments[index];
+
+        if (processedDocument?.status === "success") {
+          updateFile(item.id, {
+            status: "success",
+            progress: 100,
+            result: processedDocument.result,
+            error: null,
+          });
+          return;
         }
-      })
-    );
+
+        updateFile(item.id, {
+          status: "error",
+          progress: 100,
+          result: null,
+          error:
+            processedDocument?.error ||
+            "Le traitement Airflow n'a pas retourne de resultat",
+        });
+      });
+    } catch (err) {
+      pending.forEach((item) => {
+        updateFile(item.id, {
+          status: "error",
+          error: err.message,
+        });
+      });
+    }
 
     setIsUploading(false);
   }, [files, isUploading, updateFile]);
@@ -95,6 +133,7 @@ export function useDocumentUpload() {
     total: files.length,
     idle: files.filter((f) => f.status === "idle").length,
     uploading: files.filter((f) => f.status === "uploading").length,
+    processing: files.filter((f) => f.status === "processing").length,
     success: files.filter((f) => f.status === "success").length,
     error: files.filter((f) => f.status === "error").length,
   };

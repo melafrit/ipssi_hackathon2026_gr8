@@ -53,6 +53,7 @@ export default function UploadPage() {
     hasFiles &&
     stats.idle === 0 &&
     stats.uploading === 0 &&
+    stats.processing === 0 &&
     stats.success + stats.error > 0;
   const hasIdle = stats.idle > 0;
 
@@ -118,7 +119,13 @@ export default function UploadPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 animate-slide-up">
           <StatCard label="Total" value={stats.total} color="slate" />
           <StatCard label="En attente" value={stats.idle} color="blue" />
+          <StatCard label="En cours" value={stats.uploading + stats.processing} color="blue" />
           <StatCard label="Traités" value={stats.success} color="green" />
+        </div>
+      )}
+
+      {hasFiles && stats.error > 0 && (
+        <div className="mt-3">
           <StatCard label="Erreurs" value={stats.error} color="red" />
         </div>
       )}
@@ -128,7 +135,7 @@ export default function UploadPage() {
         <div className="mt-4 flex items-center gap-3 p-4 rounded-xl bg-success-50 border border-success-500/20 animate-slide-up">
           <CheckCircle2 size={18} className="text-success-600 flex-shrink-0" />
           <p className="text-sm font-semibold text-success-700">
-            Traitement terminé — données extraites ci-dessous.
+            Traitement Airflow terminé, données extraites ci-dessous.
           </p>
         </div>
       )}
@@ -162,12 +169,12 @@ export default function UploadPage() {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
               </svg>
-              Analyse en cours…
+              Traitement en cours…
             </>
           ) : (
             <>
               <Send size={15} />
-              Lancer l'analyse
+              Lancer le traitement
             </>
           )}
         </button>
@@ -179,7 +186,7 @@ export default function UploadPage() {
           Types de documents supportés
         </p>
         <div className="flex flex-wrap gap-2">
-          {["Facture", "Kbis", "URSSAF", "Bilan comptable", "Liasse fiscale", "RIB"].map(
+          {["Facture", "Devis", "Attestation"].map(
             (doc) => (
               <span key={doc} className="badge-neutral text-xs">
                 {doc}
