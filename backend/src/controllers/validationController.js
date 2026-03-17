@@ -1,4 +1,4 @@
-const { detectAnomalies } = require("../services/anomalyDetector/index");
+const { detectAnomalies } = require("../services/anomaly-detector/index");
 
 function validateBatch(req, res) {
   const batch = req.body;
