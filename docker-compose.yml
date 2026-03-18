@@ -6,6 +6,8 @@ services:
       context: ./backend/ocr-service
       dockerfile: Dockerfile
     container_name: ocr-service
+    env_file:
+      - ./backend/ocr-service/.env
     restart: always
     ports:
       - "8000:8000"
