@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 
 const documentRoutes = require("./src/routes/documentRoutes");
+const authRoutes = require("./src/routes/authRoutes");
 const { errorHandler } = require("./src/middleware/errorHandler");
 const {
   seedExtractedDocuments,
@@ -20,6 +21,7 @@ app.get("/", (_req, res) => {
   res.send("API OK !");
 });
 
+app.use("/auth", authRoutes);
 app.use("/documents", documentRoutes);
 app.use(errorHandler);
 

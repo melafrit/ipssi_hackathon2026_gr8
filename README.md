@@ -4,6 +4,7 @@
 Sur mongoDB, créer une base de données avec le nom que vous voulez à mettre dans DB_NAME (dans le .env)
 
 ### .env backend
+```
 MONGO=mongodb://localhost:27017/
 DB_NAME=nom_de_la_db
 PORT=portBack
@@ -13,6 +14,9 @@ AIRFLOW_API_URL=http://localhost:8080/api/v1
 AIRFLOW_DAG_ID=document_pipeline
 AIRFLOW_USERNAME=airflow
 AIRFLOW_PASSWORD=airflow
+
+JWT_SECRET=validia_sk_hackaton26
+```
 
 ## Démarrer le backend : 
 - cd backend
@@ -27,4 +31,6 @@ Démarrer le frontend :
 - npm start
 
 ### .env frontend
+```
 REACT_APP_API_URL = http://localhost:5000 <-- port de votreback
+```
