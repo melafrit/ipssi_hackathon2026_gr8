@@ -2,25 +2,25 @@ function checkInterDoc(documents) {
   const anomalies = [];
 
   // On récupère tous les SIRET par type de document
-  const factures = documents.filter((doc) => doc.docType === "facture");
+  const factures = documents.filter((doc) => doc.type === "Facture");
   const attestations = documents.filter(
-    (doc) => doc.docType === "attestation_urssaf",
+    (doc) => doc.type === "Attestation_URSSAF",
   );
 
   for (const facture of factures) {
     for (const attestation of attestations) {
-      const siretFacture = facture.data?.siret;
-      const siretAttestation = attestation.data?.siret;
-
       if (
-        siretFacture &&
-        siretAttestation &&
-        siretFacture !== siretAttestation
+        facture.siret &&
+        attestation.siret &&
+        facture.siret !== attestation.siret
       ) {
         anomalies.push({
           type: "SIRET_MISMATCH",
-          message: `SIRET différent entre ${facture.id} (facture) et ${attestation.id} (attestation_urssaf)`,
-          docsImpliques: [facture.id, attestation.id],
+          message: `SIRET différent entre ${facture.id || "facture"} et ${attestation.id || "attestation"}`,
+          docsImpliques: [
+            facture.id || "facture",
+            attestation.id || "attestation",
+          ],
         });
       }
     }
