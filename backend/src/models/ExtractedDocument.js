@@ -9,8 +9,23 @@ function buildOptionalStringField() {
   };
 }
 
+const anomalySchema = new mongoose.Schema(
+  {
+    type: buildOptionalStringField(),
+    message: buildOptionalStringField(),
+    docsImpliques: {
+      type: [String],
+      default: [],
+    },
+  },
+  {
+    _id: false,
+  }
+);
+
 const extractedDocumentSchema = new mongoose.Schema(
   {
+    document: buildOptionalStringField(),
     type: buildOptionalStringField(),
     date: buildOptionalStringField(),
     siren: buildOptionalStringField(),
@@ -20,6 +35,10 @@ const extractedDocumentSchema = new mongoose.Schema(
     client: buildOptionalStringField(),
     total_ht: buildOptionalStringField(),
     total_ttc: buildOptionalStringField(),
+    anomalies: {
+      type: [anomalySchema],
+      default: [],
+    },
   },
   {
     collection: "extracted_documents",

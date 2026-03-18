@@ -8,6 +8,7 @@ const {
 } = require("../services/airflowService");
 
 const EXTRACTED_DOCUMENT_FIELDS = [
+  "document",
   "type",
   "date",
   "siren",
@@ -20,10 +21,32 @@ const EXTRACTED_DOCUMENT_FIELDS = [
 ];
 
 function pickExtractedDocumentPayload(body) {
-  return EXTRACTED_DOCUMENT_FIELDS.reduce((accumulator, key) => {
+  const payload = EXTRACTED_DOCUMENT_FIELDS.reduce((accumulator, key) => {
     accumulator[key] = normalizeRecordValue(body[key]);
     return accumulator;
   }, {});
+
+  payload.anomalies = normalizeAnomalies(body.anomalies);
+
+  return payload;
+}
+
+function normalizeAnomalies(value) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value
+    .map((anomaly) => ({
+      type: normalizeRecordValue(anomaly?.type),
+      message: normalizeRecordValue(anomaly?.message),
+      docsImpliques: Array.isArray(anomaly?.docsImpliques)
+        ? anomaly.docsImpliques
+            .map((documentName) => normalizeRecordValue(documentName))
+            .filter(Boolean)
+        : [],
+    }))
+    .filter((anomaly) => anomaly.type || anomaly.message || anomaly.docsImpliques.length > 0);
 }
 
 function normalizeRecordValue(value) {
@@ -61,9 +84,16 @@ async function createExtractedDocument(req, res, next) {
 
 async function getExtractedDocuments(_req, res, next) {
   try {
-    const documents = await ExtractedDocument.find({})
+    const rawDocuments = await ExtractedDocument.find({})
       .sort({ createdAt: -1 })
       .lean();
+
+    const documents = rawDocuments.map((document) => ({
+      ...document,
+      date_creation:
+        normalizeRecordValue(document.date_creation) ||
+        (document.createdAt ? new Date(document.createdAt).toISOString() : null),
+    }));
 
     return res.status(200).json({ 
       message: "Documents récupérés",

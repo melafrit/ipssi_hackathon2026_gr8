@@ -2,6 +2,7 @@ const ExtractedDocument = require("../models/ExtractedDocument");
 
 const EXAMPLE_EXTRACTED_DOCUMENTS = [
   {
+    document: "20260124-091500001-attestation_CMR.pdf",
     type: "Attestation",
     date: "2026-01-24",
     siren: "432637932",
@@ -11,8 +12,11 @@ const EXAMPLE_EXTRACTED_DOCUMENTS = [
     client: "Alves Aubert S.A.",
     total_ht: "5171.22",
     total_ttc: "6205.46",
+    createdAt: new Date("2026-01-24T09:15:00.001Z"),
+    anomalies: [],
   },
   {
+    document: "20260205-101045120-facture_lumiere_conseil.pdf",
     type: "Facture",
     date: "2026-02-05",
     siren: "552100554",
@@ -22,8 +26,11 @@ const EXAMPLE_EXTRACTED_DOCUMENTS = [
     client: "Martin Duval SARL",
     total_ht: "1840.00",
     total_ttc: "2208.00",
+    createdAt: new Date("2026-02-05T10:10:45.120Z"),
+    anomalies: [],
   },
   {
+    document: "20260310-154210334-devis_atelier_nova.pdf",
     type: "Devis",
     date: null,
     siren: "812345678",
@@ -33,6 +40,15 @@ const EXAMPLE_EXTRACTED_DOCUMENTS = [
     client: "Boreal Industrie",
     total_ht: "999.90",
     total_ttc: null,
+    createdAt: new Date("2026-03-10T15:42:10.334Z"),
+    anomalies: [
+      {
+        type: "MONTANT_TTC_MANQUANT",
+        message:
+          "Montant TTC manquant dans 20260310-154210334-devis_atelier_nova.pdf",
+        docsImpliques: ["20260310-154210334-devis_atelier_nova.pdf"],
+      },
+    ],
   },
 ];
 
@@ -61,7 +77,7 @@ async function seedExtractedDocuments() {
     },
   }));
 
-  const result = await ExtractedDocument.bulkWrite(operations, {
+  const result = await ExtractedDocument.collection.bulkWrite(operations, {
     ordered: false,
   });
 
