@@ -1,33 +1,28 @@
-import os
-import re
+import logging
 from typing import List
 
 from fastapi import FastAPI, UploadFile, File
-from ocr import extract_text_from_pdf, extract_text_from_image, extract_invoice_fields
+from services.document_type import detect_document_type
+from services.ai_enricher import enrich_invoice_fields
+from services.ocr_engine import extract_text_from_pdf, extract_text_from_image
+from services.field_extraction import extract_document_fields
 
 app = FastAPI()
+if not logging.getLogger().handlers:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    )
+logger = logging.getLogger("ocr-service")
+logger.setLevel(logging.INFO)
 
-_DOC_TYPE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("facture", re.compile(r"\bfacture(?:s)?\b", flags=re.IGNORECASE)),
-    ("devis", re.compile(r"\bdevis\b", flags=re.IGNORECASE)),
-    ("attestation", re.compile(r"\battestation(?:s)?\b", flags=re.IGNORECASE)),
-]
 
-
-def detect_document_type(raw_text: str) -> str:
-    text = raw_text or ""
-    best_type: str | None = None
-    best_count = 0
-
-    for doc_type, pattern in _DOC_TYPE_PATTERNS:
-        count = len(pattern.findall(text))
-        if count > best_count:
-            best_count = count
-            best_type = doc_type
-
-    if best_type is not None and best_count > 0:
-        return best_type
-    return "inconnu"
+def _truncate_text(text: str, limit: int = 2000) -> str:
+    if text is None:
+        return ""
+    if len(text) <= limit:
+        return text
+    return f"{text[:limit]}... [truncated {len(text) - limit} chars]"
 
 """
 On récupère les fichiers (PDF ou images) uploadés et on extrait le texte de chaque page / image.
@@ -38,14 +33,7 @@ On retourne un json avec : le nom du document, le texte extrait et le nombre de 
     "pages": 10,
     "type": "facture" | "devis" | "attestation" | "inconnu",
     "sorted_result": {
-        "date": "date_de_la_facture",
-        "siren": "siren_de_la_facture",
-        "siret": "siret_de_la_facture",
-        "company": "nom_de_la_facture",
-        "city": "ville_de_la_facture",
-        "client": "nom_du_client",
-        "total_ht": "total_ht_de_la_facture",
-        "total_ttc": "total_ttc_de_la_facture",
+        (voir les fields dans le fichier config/fields.py car chaque type de document a des champs spécifiques)
     }
 }
 """
@@ -60,27 +48,39 @@ async def run_ocr(files: List[UploadFile] = File(...)):
         # PDF
         if content_type == "application/pdf":
             text, pages = extract_text_from_pdf(content)
+            logger.info("OCR raw_text (len=%s) %s", len(text or ""), _truncate_text(text))
+            doc_type = detect_document_type(text)
+            sorted_result = extract_document_fields(text, doc_type)
+            logger.info("OCR sorted_result (pre-IA) %s", sorted_result)
+            sorted_result = enrich_invoice_fields(text, sorted_result)
+            logger.info("OCR sorted_result (post-IA) %s", sorted_result)
             results.append(
                 {
                     "document": file.filename,
                     "text": text,
                     "pages": pages,
                     "content_type": content_type,
-                    "type": detect_document_type(text),
-                    "sorted_result": extract_invoice_fields(text),
+                    "type": doc_type,
+                    "sorted_result": sorted_result,
                 }
             )
         # Images (png, jpeg, etc.)
         elif content_type.startswith("image/"):
             text, pages = extract_text_from_image(content)
+            logger.info("OCR raw_text (len=%s) %s", len(text or ""), _truncate_text(text))
+            doc_type = detect_document_type(text)
+            sorted_result = extract_document_fields(text, doc_type)
+            logger.info("OCR sorted_result (pre-IA) %s", sorted_result)
+            sorted_result = enrich_invoice_fields(text, sorted_result)
+            logger.info("OCR sorted_result (post-IA) %s", sorted_result)
             results.append(
                 {
                     "document": file.filename,
                     "text": text,
                     "pages": pages,
                     "content_type": content_type,
-                    "type": detect_document_type(text),
-                    "sorted_result": extract_invoice_fields(text),
+                    "type": doc_type,
+                    "sorted_result": sorted_result,
                 }
             )
         # Type non supporté

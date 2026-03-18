@@ -6,6 +6,12 @@ const bronzeDir = path.join(dataLakeRoot, "bronze");
 const silverDir = path.join(dataLakeRoot, "silver");
 const goldDir = path.join(dataLakeRoot, "gold");
 const processedDir = path.join(dataLakeRoot, "processed");
+const VALIDATION_API_URL =
+  process.env.VALIDATION_API_URL ||
+  "http://host.docker.internal:5000/validation/validate";
+const EXTRACTED_DOCUMENT_API_URL =
+  process.env.EXTRACTED_DOCUMENT_API_URL ||
+  "http://host.docker.internal:5000/documents/extracted";
 
 function ensureDirectory(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true });
@@ -56,7 +62,6 @@ function archiveSourceDocument(documentName) {
   const archivedPath = buildArchivedSourcePath(documentName);
   fs.renameSync(sourcePath, archivedPath);
 
-  console.log("Source archivee :", archivedPath);
   return archivedPath;
 }
 
@@ -98,6 +103,108 @@ function removeEmptyValues(value) {
   return value;
 }
 
+function normalizeDocumentType(rawType) {
+  const normalizedType = String(rawType || "")
+    .trim()
+    .toLowerCase();
+
+  if (["facture", "invoice"].includes(normalizedType)) {
+    return "Facture";
+  }
+
+  if (["devis", "quote"].includes(normalizedType)) {
+    return "Devis";
+  }
+
+  if (
+    ["attestation", "attestation_urssaf", "urssaf", "attestation urssaf"].includes(
+      normalizedType
+    )
+  ) {
+    return "Attestation_URSSAF";
+  }
+
+  if (["inconnu", "unknown", ""].includes(normalizedType)) {
+    return "Inconnu";
+  }
+
+  return rawType || "Inconnu";
+}
+
+async function fetchDocumentAnomalies(documentData) {
+  const payload = {
+    batchId: `gold-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    documents: [
+      {
+        id: documentData.document,
+        ...documentData,
+      },
+    ],
+  };
+
+  try {
+    const response = await fetch(VALIDATION_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const rawBody = await response.text();
+    const parsedBody = rawBody ? JSON.parse(rawBody) : null;
+
+    if (!response.ok) {
+      console.warn(
+        "Validation indisponible, anomalies vides :",
+        parsedBody?.message || response.statusText
+      );
+      return [];
+    }
+
+    return Array.isArray(parsedBody?.anomalies) ? parsedBody.anomalies : [];
+  } catch (error) {
+    console.warn(
+      "Impossible d'appeler la validation, anomalies vides :",
+      error.message
+    );
+    return [];
+  }
+}
+
+async function pushExtractedDocument(documentData) {
+  try {
+    const response = await fetch(EXTRACTED_DOCUMENT_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(documentData),
+    });
+
+    const rawBody = await response.text();
+    const parsedBody = rawBody ? JSON.parse(rawBody) : null;
+
+    if (!response.ok) {
+      console.warn(
+        "Push extracted document indisponible :",
+        parsedBody?.message || response.statusText
+      );
+      return null;
+    }
+
+    return parsedBody?.document || null;
+  } catch (error) {
+    console.warn(
+      "Impossible d'appeler la route extracted, push ignore :",
+      error.message
+    );
+    return null;
+  }
+}
+
 function buildBronzePayload(ocrData) {
   return {
     layer: "bronze",
@@ -114,16 +221,30 @@ function buildSilverPayload(ocrData) {
   return {
     layer: "silver",
     document: ocrData.document,
-    extracted_data: ocrData.sorted_result ?? {},
+    extracted_data: {
+      document: ocrData.document,
+      type: normalizeDocumentType(ocrData.type),
+      ...(ocrData.sorted_result ?? {}),
+    },
     processed_at: new Date().toISOString(),
   };
 }
 
-function buildGoldPayload(ocrData) {
+async function buildGoldPayload(ocrData) {
+  const normalizedData = removeEmptyValues({
+    document: ocrData.document,
+    type: normalizeDocumentType(ocrData.type),
+    ...(ocrData.sorted_result ?? {}),
+  });
+  const anomalies = await fetchDocumentAnomalies(normalizedData);
+
   return {
     layer: "gold",
     document: ocrData.document,
-    data: removeEmptyValues(ocrData.sorted_result ?? {}),
+    data: {
+      ...normalizedData,
+      anomalies,
+    },
     processed_at: new Date().toISOString(),
   };
 }
@@ -133,7 +254,6 @@ function bronze(ocrData) {
   const filePath = buildJsonPath(bronzeDir, ocrData.document);
 
   writeJson(filePath, payload);
-  console.log("Bronze cree :", filePath);
 
   return {
     filePath,
@@ -146,7 +266,6 @@ function silver(ocrData) {
   const filePath = buildJsonPath(silverDir, ocrData.document);
 
   writeJson(filePath, payload);
-  console.log("Silver cree :", filePath);
 
   return {
     filePath,
@@ -154,16 +273,17 @@ function silver(ocrData) {
   };
 }
 
-function gold(ocrData) {
-  const payload = buildGoldPayload(ocrData);
+async function gold(ocrData) {
+  const payload = await buildGoldPayload(ocrData);
   const filePath = buildJsonPath(goldDir, ocrData.document);
 
   writeJson(filePath, payload);
-  console.log("Gold cree :", filePath);
+  const savedDocument = await pushExtractedDocument(payload.data);
 
   return {
     filePath,
     payload,
+    savedDocument,
   };
 }
 
@@ -195,12 +315,12 @@ function validateOcrData(ocrData) {
   }
 }
 
-function runPipelineForDocument(ocrData) {
+async function runPipelineForDocument(ocrData) {
   validateOcrData(ocrData);
 
   const bronzeResult = bronze(ocrData);
   const silverResult = silver(ocrData);
-  const goldResult = gold(ocrData);
+  const goldResult = await gold(ocrData);
   const archivedSourcePath = archiveSourceDocument(ocrData.document);
 
   return {
@@ -210,11 +330,14 @@ function runPipelineForDocument(ocrData) {
     gold: goldResult.filePath,
     archivedSource: archivedSourcePath,
     goldPayload: goldResult.payload,
+    savedDocument: goldResult.savedDocument,
   };
 }
 
-function runPipeline(input) {
-  const results = normalizeOcrResults(input).map(runPipelineForDocument);
+async function runPipeline(input) {
+  const results = await Promise.all(
+    normalizeOcrResults(input).map(runPipelineForDocument)
+  );
   return Array.isArray(input) ? results : results[0];
 }
 
@@ -225,4 +348,6 @@ module.exports = {
   runPipeline,
   removeEmptyValues,
   archiveSourceDocument,
+  normalizeDocumentType,
+  pushExtractedDocument,
 };

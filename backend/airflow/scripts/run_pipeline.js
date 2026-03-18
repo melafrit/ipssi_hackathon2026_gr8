@@ -9,7 +9,7 @@ function readJson(jsonPath) {
   return JSON.parse(content);
 }
 
-function main() {
+async function main() {
   const inputPath = process.argv[2];
   const outputPath = process.argv[3];
 
@@ -20,7 +20,7 @@ function main() {
   }
 
   const ocrResults = readJson(inputPath);
-  const pipelineResults = runPipeline(ocrResults);
+  const pipelineResults = await runPipeline(ocrResults);
   const normalizedResults = Array.isArray(pipelineResults)
     ? pipelineResults
     : [pipelineResults];
@@ -38,9 +38,7 @@ function main() {
   console.log(JSON.stringify(normalizedResults, null, 2));
 }
 
-try {
-  main();
-} catch (error) {
+main().catch((error) => {
   console.error(error.message);
   process.exit(1);
-}
+});
