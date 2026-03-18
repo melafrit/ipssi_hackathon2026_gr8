@@ -1,60 +1,69 @@
 function isValidSiret(siret) {
-  if (!/^\d{14}$/.test(siret)) return false;
+  if (!/^\d{14}$/.test(String(siret))) return false;
+
   let sum = 0;
-  for (let i = 0; i < 14; i++) {
-    let tmp = Number(siret[i]);
-    if (i % 2 === 0) tmp = tmp * 2;
-    if (tmp > 9) tmp = tmp - 9;
-    sum += tmp;
+  for (let i = 0; i < 14; i += 1) {
+    let n = Number(String(siret)[i]);
+    if (i % 2 === 0) n *= 2;
+    if (n > 9) n -= 9;
+    sum += n;
   }
+
   return sum % 10 === 0;
 }
 
 function checkIntraDoc(doc) {
   const anomalies = [];
+  const docId = doc.id || "doc inconnu";
 
-  // Vérifie SIRET
-  if (doc.type === "Facture" && !isValidSiret(doc.siret)) {
+  if (doc.type === "Facture" && doc.siret && !isValidSiret(doc.siret)) {
     anomalies.push({
       type: "SIRET_FORMAT_INVALIDE",
-      message: `SIRET invalide dans ${doc.id || "doc inconnu"} (facture)`,
-      docsImpliques: [doc.id || "doc inconnu"],
+      message: `SIRET invalide dans ${docId}`,
+      docsImpliques: [docId],
     });
   }
 
-  // Vérifie date pas dans le futur
-  if (doc.type === "Facture" && doc.date) {
-    const now = new Date();
-    const factureDate = new Date(doc.date);
-    if (factureDate > now) {
+  if ((doc.type === "Facture" || doc.type === "Devis") && doc.date) {
+    const d = new Date(doc.date);
+    if (!Number.isNaN(d.getTime()) && d > new Date()) {
       anomalies.push({
         type: "DATE_FUTURE",
-        message: `Date de facture dans le futur pour ${doc.id || "doc inconnu"}`,
-        docsImpliques: [doc.id || "doc inconnu"],
+        message: `Date dans le futur pour ${docId}`,
+        docsImpliques: [docId],
       });
     }
   }
 
-  // Vérifie montants positifs
   if (doc.type === "Facture") {
-    const ht = parseFloat(doc.total_ht);
-    const ttc = parseFloat(doc.total_ttc);
-    if (ht <= 0 || ttc <= 0) {
-      anomalies.push({
-        type: "MONTANT_NEGATIF",
-        message: `Montant HT ou TTC négatif ou nul dans ${doc.id || "doc inconnu"}`,
-        docsImpliques: [doc.id || "doc inconnu"],
-      });
-    }
+    const ht = Number(doc.total_ht);
+    const ttc = Number(doc.total_ttc);
 
-    // Vérifie cohérence TVA (taux fixé à 20%)
-    const taux = 20;
-    const attendu = +(ht * (1 + taux / 100)).toFixed(2);
-    if (Math.abs(ttc - attendu) > 0.01) {
+    if (!Number.isFinite(ht) || !Number.isFinite(ttc) || ht <= 0 || ttc <= 0) {
       anomalies.push({
-        type: "TVA_INCOHERENTE",
-        message: `Montant TTC incohérent dans ${doc.id || "doc inconnu"} (attendu ${attendu}, trouvé ${ttc})`,
-        docsImpliques: [doc.id || "doc inconnu"],
+        type: "MONTANT_INVALIDE",
+        message: `Montants invalides dans ${docId}`,
+        docsImpliques: [docId],
+      });
+    } else {
+      const ttcAttendu = +(ht * 1.2).toFixed(2);
+      if (Math.abs(ttc - ttcAttendu) > 0.01) {
+        anomalies.push({
+          type: "TVA_INCOHERENTE",
+          message: `TTC incohérent dans ${docId} (attendu ${ttcAttendu}, trouvé ${ttc})`,
+          docsImpliques: [docId],
+        });
+      }
+    }
+  }
+
+  if (doc.type === "Devis") {
+    const ttc = Number(doc.total_ttc);
+    if (!Number.isFinite(ttc) || ttc <= 0) {
+      anomalies.push({
+        type: "MONTANT_DEVIS_INVALIDE",
+        message: `Montant devis invalide dans ${docId}`,
+        docsImpliques: [docId],
       });
     }
   }
