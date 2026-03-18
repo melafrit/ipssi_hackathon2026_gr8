@@ -14,10 +14,10 @@ import { useDocumentUpload } from "../hooks/useDocumentUpload";
 // card stats
 function StatCard({ label, value, color }) {
   const colourMap = {
-    blue:   "text-primary-600 bg-primary-50",
-    green:  "text-success-600 bg-success-50",
-    red:    "text-danger-600  bg-danger-50",
-    slate:  "text-surface-500 bg-surface-100",
+    blue: "text-primary-600 bg-primary-50",
+    green: "text-success-600 bg-success-50",
+    red: "text-danger-600  bg-danger-50",
+    slate: "text-surface-500 bg-surface-100",
   };
   return (
     <div className="card px-4 py-3 flex items-center gap-3">
