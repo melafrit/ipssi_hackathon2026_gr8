@@ -9,6 +9,9 @@ const processedDir = path.join(dataLakeRoot, "processed");
 const VALIDATION_API_URL =
   process.env.VALIDATION_API_URL ||
   "http://host.docker.internal:5000/validation/validate";
+const EXTRACTED_DOCUMENT_API_URL =
+  process.env.EXTRACTED_DOCUMENT_API_URL ||
+  "http://host.docker.internal:5000/documents/extracted";
 
 function ensureDirectory(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true });
@@ -170,6 +173,38 @@ async function fetchDocumentAnomalies(documentData) {
   }
 }
 
+async function pushExtractedDocument(documentData) {
+  try {
+    const response = await fetch(EXTRACTED_DOCUMENT_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(documentData),
+    });
+
+    const rawBody = await response.text();
+    const parsedBody = rawBody ? JSON.parse(rawBody) : null;
+
+    if (!response.ok) {
+      console.warn(
+        "Push extracted document indisponible :",
+        parsedBody?.message || response.statusText
+      );
+      return null;
+    }
+
+    return parsedBody?.document || null;
+  } catch (error) {
+    console.warn(
+      "Impossible d'appeler la route extracted, push ignore :",
+      error.message
+    );
+    return null;
+  }
+}
+
 function buildBronzePayload(ocrData) {
   return {
     layer: "bronze",
@@ -243,10 +278,12 @@ async function gold(ocrData) {
   const filePath = buildJsonPath(goldDir, ocrData.document);
 
   writeJson(filePath, payload);
+  const savedDocument = await pushExtractedDocument(payload.data);
 
   return {
     filePath,
     payload,
+    savedDocument,
   };
 }
 
@@ -293,6 +330,7 @@ async function runPipelineForDocument(ocrData) {
     gold: goldResult.filePath,
     archivedSource: archivedSourcePath,
     goldPayload: goldResult.payload,
+    savedDocument: goldResult.savedDocument,
   };
 }
 
@@ -311,4 +349,5 @@ module.exports = {
   removeEmptyValues,
   archiveSourceDocument,
   normalizeDocumentType,
+  pushExtractedDocument,
 };
