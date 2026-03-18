@@ -2,10 +2,6 @@ const { checkIntraDoc } = require("./rules/intraDoc");
 const { checkInterDoc } = require("./rules/interDoc");
 const { checkTemporal } = require("./rules/temporal");
 
-/**
- * @param {{ batchId: string, documents: Array }} batch
- * @returns {{ batchId: string, verdict: string, anomalies: Array }}
- */
 function detectAnomalies(batch) {
   const anomalies = [];
 
