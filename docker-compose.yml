@@ -27,6 +27,7 @@ services:
       - AIRFLOW_PIPELINE_WORK_DIR=/opt/project/backend/data_lake/_airflow
       - OCR_SERVICE_URL=http://ocr-service:8000/ocr
       - VALIDATION_API_URL=http://host.docker.internal:5000/validation/validate
+      - EXTRACTED_DOCUMENT_API_URL=http://host.docker.internal:5000/documents/extracted
     ports:
       - "8080:8080"
     volumes:
