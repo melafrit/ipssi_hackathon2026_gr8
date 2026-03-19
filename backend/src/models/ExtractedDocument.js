@@ -25,6 +25,7 @@ const anomalySchema = new mongoose.Schema(
 
 const extractedDocumentSchema = new mongoose.Schema(
   {
+    userId: buildOptionalStringField(),
     document: buildOptionalStringField(),
     type: buildOptionalStringField(),
     date: buildOptionalStringField(),

@@ -97,13 +97,16 @@ async function runSequentially(task) {
   return nextTask;
 }
 
-async function triggerDagRun() {
+async function triggerDagRun(userId) {
   const dagRunId = buildDagRunId();
 
   await airflowRequest(`/dags/${AIRFLOW_DAG_ID}/dagRuns`, {
     method: "POST",
     body: JSON.stringify({
       dag_run_id: dagRunId,
+      conf: {
+        userId: userId || null,
+      },
     }),
   });
 
@@ -225,9 +228,9 @@ function buildProcessedDocuments(uploadedDocuments, artifacts, dagRunId) {
   });
 }
 
-async function processUploadedDocumentsWithAirflow(uploadedDocuments) {
+async function processUploadedDocumentsWithAirflow(uploadedDocuments, userId) {
   return runSequentially(async () => {
-    const dagRunId = await triggerDagRun();
+    const dagRunId = await triggerDagRun(userId);
 
     await waitForDagRun(dagRunId);
 

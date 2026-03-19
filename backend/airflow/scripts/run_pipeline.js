@@ -12,6 +12,7 @@ function readJson(jsonPath) {
 async function main() {
   const inputPath = process.argv[2];
   const outputPath = process.argv[3];
+  const userId = process.argv[4] || null;
 
   if (!inputPath) {
     throw new Error(
@@ -20,7 +21,7 @@ async function main() {
   }
 
   const ocrResults = readJson(inputPath);
-  const pipelineResults = await runPipeline(ocrResults);
+  const pipelineResults = await runPipeline(ocrResults, { userId });
   const normalizedResults = Array.isArray(pipelineResults)
     ? pipelineResults
     : [pipelineResults];
