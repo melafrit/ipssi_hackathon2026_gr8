@@ -76,7 +76,17 @@ function normalizeRecordValue(value) {
 
 async function createExtractedDocument(req, res, next) {
   try {
+    // recup userid depuis body ou middleware auth
+    const userId = req.userId || normalizeRecordValue(req.body?.userId);
+
+    if (!userId) {
+      return res.status(400).json({
+        message: "userId manquant",
+      });
+    }
+
     const payload = pickExtractedDocumentPayload(req.body || {});
+    payload.userId = userId;
 
     const extractedDocument = await ExtractedDocument.create(payload);
 
@@ -89,9 +99,19 @@ async function createExtractedDocument(req, res, next) {
   }
 }
 
-async function getExtractedDocuments(_req, res, next) {
+async function getExtractedDocuments(req, res, next) {
   try {
-    const rawDocuments = await ExtractedDocument.find({})
+    // userid depûis middlew auth
+    const userId = req.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: "Utilisateur non authentifié",
+      });
+    }
+
+    // Filtre les documents par userId
+    const rawDocuments = await ExtractedDocument.find({ userId })
       .sort({ createdAt: -1 })
       .lean();
 

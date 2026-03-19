@@ -3,6 +3,7 @@ import { getExtractedDocuments } from "../services/apiService";
 import DocumentAnomalyStatus from "../components/DocumentAnomalyStatus";
 import { hasAnomaly } from "../utils/anomalyUtils";
 import { getFieldsForDocumentType } from "../config/documentFields";
+import { useAuth } from "../context/AuthContext";
 
 function DocumentCard({ document, formatValue, formatDateCreationValue }) {
   const fieldsToDisplay = getFieldsForDocumentType(document.type);
@@ -41,6 +42,7 @@ function DocumentCard({ document, formatValue, formatDateCreationValue }) {
 
 // Page historique 
 export default function HistoryPage() {
+  const { user } = useAuth();
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -191,7 +193,34 @@ export default function HistoryPage() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 animate-fade-in">
       <div className="mb-6">
         <h1 className="text-xl sm:text-2xl font-bold text-surface-900">Historique</h1>
-        {!loading && !error && documents.length > 0 && (
+        {user && (
+          <p className="text-xs text-surface-500 mt-2">Documents de {user.email}</p>
+        )}
+      </div>
+
+      {!user && (
+        <div className="card p-4 text-sm text-danger-600">
+          Vous devez être connecté pour voir votre historique
+        </div>
+      )}
+
+      {user && loading && (
+        <div className="card p-4 text-sm text-surface-500">Chargement en cours</div>
+      )}
+
+      {user && !loading && error && (
+        <div className="card p-4 text-sm text-danger-600">{error}</div>
+      )}
+
+      {user && !loading && !error && documents.length === 0 && (
+        <div className="card p-4 text-sm text-surface-500">
+          Aucun document disponible pour le moment.
+        </div>
+      )}
+
+      {user && !loading && !error && documents.length > 0 && (
+        <>
+          {/* Filtres */}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <label className="text-xs font-semibold uppercase tracking-wide text-surface-500" htmlFor="date-filter">
               Date
@@ -248,79 +277,65 @@ export default function HistoryPage() {
               {filteredDocuments.length} document{filteredDocuments.length > 1 ? "s" : ""}
             </span>
           </div>
-        )}
-      </div>
 
-      {loading && (
-        <div className="card p-4 text-sm text-surface-500">Chargement en cours...</div>
-      )}
-
-      {!loading && error && (
-        <div className="card p-4 text-sm text-danger-600">{error}</div>
-      )}
-
-      {!loading && !error && documents.length === 0 && (
-        <div className="card p-4 text-sm text-surface-500">
-          Aucun document disponible pour le moment.
-        </div>
-      )}
-
-      {!loading && !error && documents.length > 0 && filteredDocuments.length === 0 && (
-        <div className="card p-4 text-sm text-surface-500">
-          Aucun document ne correspond au filtre sélectionné.
-        </div>
-      )}
-
-      {!loading && !error && filteredDocuments.length > 0 && (
-        <div className="space-y-6">
-          {showAnomalousSection && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-danger-600">Documents avec anomalies</h2>
-                <span className="badge-danger">{anomalousDocuments.length}</span>
-              </div>
-
-              {anomalousDocuments.length === 0 ? (
-                <div className="card p-4 text-sm text-surface-500">
-                  Aucun document avec anomalie pour ce filtre.
-                </div>
-              ) : (
-                anomalousDocuments.map((document) => (
-                  <DocumentCard
-                    key={document._id}
-                    document={document}
-                    formatValue={formatValue}
-                    formatDateCreationValue={formatDateCreationValue}
-                  />
-                ))
-              )}
-            </section>
+          {filteredDocuments.length === 0 && (
+            <div className="card p-4 text-sm text-surface-500 mt-4">
+              Aucun document ne correspond au filtre sélectionné.
+            </div>
           )}
 
-          {showCleanSection && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-success-700">Documents clean</h2>
-                <span className="badge-success">{cleanDocuments.length}</span>
-              </div>
+          {filteredDocuments.length > 0 && (
+            <div className="space-y-6 mt-6">
+              {showAnomalousSection && (
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-danger-600">Documents avec anomalies</h2>
+                    <span className="badge-danger">{anomalousDocuments.length}</span>
+                  </div>
 
-              {cleanDocuments.length === 0 ? (
-                <div className="card p-4 text-sm text-surface-500">
-                  Aucun document clean pour ce filtre.
-                </div>
-              ) : (
-                cleanDocuments.map((document) => (
-                  <DocumentCard
-                    key={document._id}
-                    document={document}
-                    formatValue={formatValue}
-                    formatDateCreationValue={formatDateCreationValue}
-                  />
-                ))
+                  {anomalousDocuments.length === 0 ? (
+                    <div className="card p-4 text-sm text-surface-500">
+                      Aucun document avec anomalie pour ce filtre.
+                    </div>
+                  ) : (
+                    anomalousDocuments.map((document) => (
+                      <DocumentCard
+                        key={document._id}
+                        document={document}
+                        formatValue={formatValue}
+                        formatDateCreationValue={formatDateCreationValue}
+                      />
+                    ))
+                  )}
+                </section>
               )}
-            </section>
+
+              {showCleanSection && (
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-success-700">Documents clean</h2>
+                    <span className="badge-success">{cleanDocuments.length}</span>
+                  </div>
+
+                  {cleanDocuments.length === 0 ? (
+                    <div className="card p-4 text-sm text-surface-500">
+                      Aucun document clean pour ce filtre.
+                    </div>
+                  ) : (
+                    cleanDocuments.map((document) => (
+                      <DocumentCard
+                        key={document._id}
+                        document={document}
+                        formatValue={formatValue}
+                        formatDateCreationValue={formatDateCreationValue}
+                      />
+                    ))
+                  )}
+                </section>
+              )}
+            </div>
           )}
-        </div>
+        </>
       )}
 
     </div>

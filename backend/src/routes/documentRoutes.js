@@ -12,7 +12,7 @@ const { authMiddleware } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-router.get("/extracted", getExtractedDocuments); 
+router.get("/extracted", authMiddleware, getExtractedDocuments); 
 router.post("/extracted", createExtractedDocument);
 
 router.post(
