@@ -8,6 +8,7 @@ const {
 } = require("../services/airflowService");
 
 const EXTRACTED_DOCUMENT_FIELDS = [
+  "userId",
   "document",
   "type",
   "date",
@@ -110,9 +111,14 @@ async function processDocuments(req, res, next) {
   }
 
   try {
+    const userId =
+      normalizeRecordValue(req.userId) ||
+      normalizeRecordValue(req.body?.userId) ||
+      normalizeRecordValue(req.headers["x-user-id"]);
     const uploadedDocuments = req.files.map(buildUploadedDocumentPayload);
     const processingResults = await processUploadedDocumentsWithAirflow(
-      uploadedDocuments
+      uploadedDocuments,
+      userId
     );
 
     return res.status(200).json({

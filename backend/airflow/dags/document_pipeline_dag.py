@@ -102,8 +102,11 @@ def call_ocr_service():
     return str(OCR_RESULTS_PATH)
 
 
-def run_node_pipeline():
+def run_node_pipeline(**context):
     ensure_directories()
+    dag_run = context.get("dag_run")
+    dag_conf = dag_run.conf if dag_run and dag_run.conf else {}
+    user_id = dag_conf.get("userId")
 
     command = [
         "node",
@@ -111,6 +114,9 @@ def run_node_pipeline():
         str(OCR_RESULTS_PATH),
         str(PIPELINE_RESULTS_PATH),
     ]
+
+    if user_id:
+        command.append(str(user_id))
 
     completed = subprocess.run(
         command,

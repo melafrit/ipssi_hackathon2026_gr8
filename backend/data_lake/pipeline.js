@@ -205,6 +205,15 @@ async function pushExtractedDocument(documentData) {
   }
 }
 
+function buildEnrichedDocumentData(ocrData, options = {}) {
+  return removeEmptyValues({
+    userId: options.userId || null,
+    document: ocrData.document,
+    type: normalizeDocumentType(ocrData.type),
+    ...(ocrData.sorted_result ?? {}),
+  });
+}
+
 function buildBronzePayload(ocrData) {
   return {
     layer: "bronze",
@@ -217,25 +226,17 @@ function buildBronzePayload(ocrData) {
   };
 }
 
-function buildSilverPayload(ocrData) {
+function buildSilverPayload(ocrData, options = {}) {
   return {
     layer: "silver",
     document: ocrData.document,
-    extracted_data: {
-      document: ocrData.document,
-      type: normalizeDocumentType(ocrData.type),
-      ...(ocrData.sorted_result ?? {}),
-    },
+    extracted_data: buildEnrichedDocumentData(ocrData, options),
     processed_at: new Date().toISOString(),
   };
 }
 
-async function buildGoldPayload(ocrData) {
-  const normalizedData = removeEmptyValues({
-    document: ocrData.document,
-    type: normalizeDocumentType(ocrData.type),
-    ...(ocrData.sorted_result ?? {}),
-  });
+async function buildGoldPayload(ocrData, options = {}) {
+  const normalizedData = buildEnrichedDocumentData(ocrData, options);
   const anomalies = await fetchDocumentAnomalies(normalizedData);
 
   return {
@@ -261,8 +262,8 @@ function bronze(ocrData) {
   };
 }
 
-function silver(ocrData) {
-  const payload = buildSilverPayload(ocrData);
+function silver(ocrData, options = {}) {
+  const payload = buildSilverPayload(ocrData, options);
   const filePath = buildJsonPath(silverDir, ocrData.document);
 
   writeJson(filePath, payload);
@@ -273,8 +274,8 @@ function silver(ocrData) {
   };
 }
 
-async function gold(ocrData) {
-  const payload = await buildGoldPayload(ocrData);
+async function gold(ocrData, options = {}) {
+  const payload = await buildGoldPayload(ocrData, options);
   const filePath = buildJsonPath(goldDir, ocrData.document);
 
   writeJson(filePath, payload);
@@ -315,12 +316,12 @@ function validateOcrData(ocrData) {
   }
 }
 
-async function runPipelineForDocument(ocrData) {
+async function runPipelineForDocument(ocrData, options = {}) {
   validateOcrData(ocrData);
 
   const bronzeResult = bronze(ocrData);
-  const silverResult = silver(ocrData);
-  const goldResult = await gold(ocrData);
+  const silverResult = silver(ocrData, options);
+  const goldResult = await gold(ocrData, options);
   const archivedSourcePath = archiveSourceDocument(ocrData.document);
 
   return {
@@ -334,9 +335,11 @@ async function runPipelineForDocument(ocrData) {
   };
 }
 
-async function runPipeline(input) {
+async function runPipeline(input, options = {}) {
   const results = await Promise.all(
-    normalizeOcrResults(input).map(runPipelineForDocument)
+    normalizeOcrResults(input).map((ocrData) =>
+      runPipelineForDocument(ocrData, options)
+    )
   );
   return Array.isArray(input) ? results : results[0];
 }
