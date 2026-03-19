@@ -131,15 +131,13 @@ function normalizeDocumentType(rawType) {
   return rawType || "Inconnu";
 }
 
-async function fetchDocumentAnomalies(documentData) {
+async function fetchBatchAnomalies(documentsData) {
   const payload = {
-    batchId: `gold-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    documents: [
-      {
-        id: documentData.document,
-        ...documentData,
-      },
-    ],
+    batchId: `gold-batch-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    documents: documentsData.map((documentData) => ({
+      id: documentData.document,
+      ...documentData,
+    })),
   };
 
   try {
@@ -160,16 +158,28 @@ async function fetchDocumentAnomalies(documentData) {
         "Validation indisponible, anomalies vides :",
         parsedBody?.message || response.statusText
       );
-      return [];
+      return {};
     }
 
-    return Array.isArray(parsedBody?.anomalies) ? parsedBody.anomalies : [];
+    const anomalies = Array.isArray(parsedBody?.anomalies) ? parsedBody.anomalies : [];
+
+    return documentsData.reduce((accumulator, documentData) => {
+      accumulator[documentData.document] = anomalies.filter((anomaly) => {
+        if (!Array.isArray(anomaly?.docsImpliques) || !anomaly.docsImpliques.length) {
+          return false;
+        }
+
+        return anomaly.docsImpliques.includes(documentData.document);
+      });
+
+      return accumulator;
+    }, {});
   } catch (error) {
     console.warn(
       "Impossible d'appeler la validation, anomalies vides :",
       error.message
     );
-    return [];
+    return {};
   }
 }
 
@@ -235,9 +245,12 @@ function buildSilverPayload(ocrData, options = {}) {
   };
 }
 
-async function buildGoldPayload(ocrData, options = {}) {
+function buildGoldPayload(ocrData, options = {}) {
   const normalizedData = buildEnrichedDocumentData(ocrData, options);
-  const anomalies = await fetchDocumentAnomalies(normalizedData);
+  const anomaliesByDocument = options.anomaliesByDocument || {};
+  const anomalies = Array.isArray(anomaliesByDocument[ocrData.document])
+    ? anomaliesByDocument[ocrData.document]
+    : [];
 
   return {
     layer: "gold",
@@ -275,7 +288,7 @@ function silver(ocrData, options = {}) {
 }
 
 async function gold(ocrData, options = {}) {
-  const payload = await buildGoldPayload(ocrData, options);
+  const payload = buildGoldPayload(ocrData, options);
   const filePath = buildJsonPath(goldDir, ocrData.document);
 
   writeJson(filePath, payload);
@@ -336,9 +349,21 @@ async function runPipelineForDocument(ocrData, options = {}) {
 }
 
 async function runPipeline(input, options = {}) {
+  const ocrResults = normalizeOcrResults(input);
+
+  ocrResults.forEach(validateOcrData);
+
+  const documentsData = ocrResults.map((ocrData) =>
+    buildEnrichedDocumentData(ocrData, options)
+  );
+  const anomaliesByDocument = await fetchBatchAnomalies(documentsData);
+
   const results = await Promise.all(
-    normalizeOcrResults(input).map((ocrData) =>
-      runPipelineForDocument(ocrData, options)
+    ocrResults.map((ocrData) =>
+      runPipelineForDocument(ocrData, {
+        ...options,
+        anomaliesByDocument,
+      })
     )
   );
   return Array.isArray(input) ? results : results[0];
@@ -353,4 +378,5 @@ module.exports = {
   archiveSourceDocument,
   normalizeDocumentType,
   pushExtractedDocument,
+  fetchBatchAnomalies,
 };
