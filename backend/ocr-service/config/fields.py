@@ -13,6 +13,8 @@ FIELD_PATTERNS = {
     "sender_city": ISSUED_CITY_LABEL_PATTERN,
     "sender": ISSUER_PATTERN,
     "receiver": ATTENTION_PATTERN,
+    "client": CLIENT_HEADER_PATTERN,
+    "company": COMPANY_PATTERN,
 }
 
 # champs communs à TOUS les documents
@@ -28,13 +30,17 @@ DOCUMENT_FIELDS = {
     "facture": [
         "total_ht",
         "total_ttc",
+        "company",
+        "client",
     ],
     "devis": [
         "total_ht",
         "total_ttc",
+        "company",
         "iban",
         "valid_until",
         "quote_date",
+        "client",
     ],
     "attestation": [
         "valid_until",
