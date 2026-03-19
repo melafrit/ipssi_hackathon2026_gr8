@@ -66,3 +66,15 @@ API KEY : <cle-api-souscrite>
 7. Attestations légitimes (crédibles)
 8. Attestations expirées
 9. Cohérence + Incohérence sur le SIREN/SIRET à travers tous les documents
+
+### Installation et lancement des scripts
+1. Si absent, créer un environnement virtuel `python -m venv <nom-env-virtuel>`
+2. Activer l'environnement virtuel `.\<nom-env-virtuel>\Scripts\Activate.ps1`
+3. Installer les modules nécessaires `pip install python-dotenv requests pandas faker reportlab pillow`
+4. Exécuter les scripts suivants pour obtenir le jeu de données ou mettre à jour l'existant :
+    1. `python .\generate_companies_metadata.py`
+    2. `python .\generate_quotes_metadata.py`
+    3. `python .\generate_invoices_metadata.py`
+    4. `python .\generate_certificates_metadata.py`
+    5. `python .\generate_business_cases_metadata.py`
+    6. `python .\main_generate_company_document.py`
