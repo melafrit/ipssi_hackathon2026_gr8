@@ -34,3 +34,8 @@ Démarrer le frontend :
 ```
 REACT_APP_API_URL = http://localhost:5000 <-- port de votreback
 ```
+
+### .env ocr-service
+```
+GROQ_APY_KEY=lacleapi
+```
