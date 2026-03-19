@@ -7,6 +7,16 @@ const api = axios.create({
   timeout: 60000,
 });
 
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("validia_token");
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
+  return config;
+});
+
 // réponse (succès ou erreur)
 api.interceptors.response.use(
   (response) => response.data,

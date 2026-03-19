@@ -4,6 +4,8 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 
 const documentRoutes = require("./src/routes/documentRoutes");
+const authRoutes = require("./src/routes/authRoutes");
+
 const validationRoutes = require("./src/routes/validationRoutes");
 const { errorHandler } = require("./src/middleware/errorHandler");
 const {
@@ -20,6 +22,7 @@ app.get("/", (_req, res) => {
   res.send("API OK !");
 });
 
+app.use("/auth", authRoutes);
 app.use("/documents", documentRoutes);
 app.use("/validation", validationRoutes);
 app.use(errorHandler);

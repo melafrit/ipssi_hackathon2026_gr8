@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { UploadCloud, Menu, X, History} from "lucide-react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { UploadCloud, Menu, X, History, LogOut, UserRound } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 
 const validiaLogo = `${process.env.PUBLIC_URL}/ValidIA.png`;
 
@@ -10,7 +11,10 @@ const navItems = [
 ];
 
 //  Sidebar 
-function SidebarContent({ onNavClick }) {
+function SidebarContent({ onNavClick, user, onLogout }) {
+  const fullName = `${user?.prenom || ""} ${user?.nom || ""}`.trim();
+  const displayName = fullName || user?.email || "Utilisateur";
+
   return (
     <>
       {/* Logo */}
@@ -43,6 +47,26 @@ function SidebarContent({ onNavClick }) {
           </NavLink>
         ))}
       </nav>
+
+      <div className="p-3 border-t border-surface-700">
+        <div className="flex items-center gap-2 rounded-lg bg-surface-800 px-3 py-2">
+          <div className="h-8 w-8 rounded-full bg-primary-600/20 text-primary-300 flex items-center justify-center">
+            <UserRound size={14} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-white truncate">{displayName}</p>
+            <p className="text-[11px] text-surface-400 truncate">Session active</p>
+          </div>
+        </div>
+
+        <button
+          onClick={onLogout}
+          className="mt-2 w-full btn-ghost justify-center text-surface-300 hover:text-white hover:bg-surface-700"
+        >
+          <LogOut size={14} />
+          Déconnexion
+        </button>
+      </div>
     </>
   );
 }
@@ -51,6 +75,8 @@ function SidebarContent({ onNavClick }) {
 export default function AppLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
 
   // Fermer le sidebar 
   useEffect(() => {
@@ -66,13 +92,18 @@ export default function AppLayout({ children }) {
 
   const open  = useCallback(() => setMobileOpen(true),  []);
   const close = useCallback(() => setMobileOpen(false), []);
+  const handleLogout = useCallback(() => {
+    logout();
+    setMobileOpen(false);
+    navigate("/");
+  }, [logout, navigate]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface-50">
 
       {/* sidebar desktop */}
       <aside className="hidden lg:flex w-60 flex-shrink-0 bg-surface-900 flex-col">
-        <SidebarContent />
+        <SidebarContent user={user} onLogout={handleLogout} />
       </aside>
 
       {/* sidebar mobile  */}
@@ -103,7 +134,7 @@ export default function AppLayout({ children }) {
         >
           <X size={18} />
         </button>
-        <SidebarContent onNavClick={close} />
+        <SidebarContent onNavClick={close} user={user} onLogout={handleLogout} />
       </aside>
 
       {/* menu main */}
