@@ -52,6 +52,15 @@ def extract_fields(text: str, fields: list[str]) -> Dict[str, Any]:
         if field == "iban":
             value = _normalize_iban(value)
 
+        if field == "company" and value:
+            # Si l'OCR renvoie un nom multi-mots en MAJUSCULES, on le remet en "Title Case".
+            # On évite de toucher aux acronymes courts (ex: ENF).
+            compact = re.sub(r"\s+", " ", value).strip()
+            if " " in compact and compact == compact.upper():
+                value = compact.title()
+            else:
+                value = compact
+
         result[field] = value
 
     return result

@@ -12,7 +12,7 @@ _API_KEY_MISSING_LOGGED = False
 
 def enrich_invoice_fields(text: str, extracted: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Complète les champs manquants via Groq (LLM) en se basant sur le texte brut.
+    Revoit / complète les champs via Groq (LLM) en se basant sur le texte brut.
     Si la clé API n'est pas définie ou si l'IA échoue, on renvoie les champs initiaux.
     """
 
@@ -24,14 +24,8 @@ def enrich_invoice_fields(text: str, extracted: Dict[str, Any]) -> Dict[str, Any
             _API_KEY_MISSING_LOGGED = True
         return extracted
 
-    missing_fields = [
-        key
-        for key, value in extracted.items()
-        if value is None or (isinstance(value, str) and not value.strip())
-    ]
-    if not missing_fields:
-        logger.info("IA not called: no missing fields")
-        return extracted
+    # IMPORTANT: on appelle l'IA même si tous les champs sont remplis
+    # (elle peut corriger un champ mal extrait par l'OCR).
 
     clean_text = (text or "").replace("\u00a0", " ").replace("\u202f", " ")
     if len(clean_text) > _MAX_TEXT_CHARS:

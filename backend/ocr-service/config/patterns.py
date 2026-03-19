@@ -34,3 +34,12 @@ ISSUER_PATTERN = (
     r"(.+?)"
     r"(?=\s*(?:À\s+l['’]attention\s+de|SIREN\s*:|SIRET\s*:|Date\s*:|Ville\s*:|Fait\s+à|Valide\s+jusqu['’]?)|\s*$)"
 )
+
+COMPANY_PATTERN = (
+    r"\b(?:DEVIS|FACTURE)\b\s+"
+    r"(.+?)"
+    r"(?="
+    r"\s+(?:SIREN|SIRET|IBAN|N[°ºo]\s*Facture|N[°ºo]|Ville|Date|Factur[ée]?\s+à|Facture\s+à|Bill\s+to|Billed\s+to|Customer|Destinataire)\b"
+    r"|$"
+    r")"
+)
