@@ -112,7 +112,7 @@ async function processDocuments(req, res, next) {
 
   try {
     const userId =
-      normalizeRecordValue(req.user?.id) ||
+      normalizeRecordValue(req.userId) ||
       normalizeRecordValue(req.body?.userId) ||
       normalizeRecordValue(req.headers["x-user-id"]);
     const uploadedDocuments = req.files.map(buildUploadedDocumentPayload);
