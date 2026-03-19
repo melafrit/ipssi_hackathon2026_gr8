@@ -36,6 +36,12 @@ const extractedDocumentSchema = new mongoose.Schema(
     client: buildOptionalStringField(),
     total_ht: buildOptionalStringField(),
     total_ttc: buildOptionalStringField(),
+    iban: buildOptionalStringField(),
+    valid_until: buildOptionalStringField(),
+    quote_date: buildOptionalStringField(),
+    sender_city: buildOptionalStringField(),
+    sender: buildOptionalStringField(),
+    receiver: buildOptionalStringField(),
     anomalies: {
       type: [anomalySchema],
       default: [],

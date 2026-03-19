@@ -2,8 +2,11 @@ import React, { useEffect, useState } from "react";
 import { getExtractedDocuments } from "../services/apiService";
 import DocumentAnomalyStatus from "../components/DocumentAnomalyStatus";
 import { hasAnomaly } from "../utils/anomalyUtils";
+import { getFieldsForDocumentType } from "../config/documentFields";
 
 function DocumentCard({ document, formatValue, formatDateCreationValue }) {
+  const fieldsToDisplay = getFieldsForDocumentType(document.type);
+
   return (
     <article className="card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -22,15 +25,11 @@ function DocumentCard({ document, formatValue, formatDateCreationValue }) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-sm">
-        <p><span className="font-semibold">Date de creation:</span> {formatDateCreationValue(document.createdAt)}</p>
-        <p><span className="font-semibold">Date document:</span> {formatValue(document.date)}</p>
-        <p><span className="font-semibold">SIREN:</span> {formatValue(document.siren)}</p>
-        <p><span className="font-semibold">SIRET:</span> {formatValue(document.siret)}</p>
-        <p><span className="font-semibold">Entreprise:</span> {formatValue(document.company)}</p>
-        <p><span className="font-semibold">Ville:</span> {formatValue(document.city)}</p>
-        <p><span className="font-semibold">Client:</span> {formatValue(document.client)}</p>
-        <p><span className="font-semibold">Total HT:</span> {formatValue(document.total_ht)}</p>
-        <p><span className="font-semibold">Total TTC:</span> {formatValue(document.total_ttc)}</p>
+        {fieldsToDisplay.map(({ key, label }) => (
+          <p key={key}>
+            <span className="font-semibold">{label}:</span> {formatValue(document[key])}
+          </p>
+        ))}
       </div>
 
       <div className="mt-3">
@@ -47,6 +46,7 @@ export default function HistoryPage() {
   const [error, setError] = useState(null);
   const [dateFilter, setDateFilter] = useState("all");
   const [anomalyFilter, setAnomalyFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
 
   useEffect(() => {
     let isMounted = true;
@@ -145,12 +145,28 @@ export default function HistoryPage() {
     )
   ).sort((left, right) => right.localeCompare(left));
 
+  const typeOptions = Array.from(
+    new Set(
+      documents
+        .map((document) => String(document.type || "").toLowerCase().trim())
+        .filter(Boolean)
+    )
+  ).sort();
+
   const filteredDocuments = documents.filter((document) => {
     const dateMatches =
       dateFilter === "all" ||
       buildDateKey(document.createdAt) === dateFilter;
 
     if (!dateMatches) {
+      return false;
+    }
+
+    const typeMatches =
+      typeFilter === "all" ||
+      String(document.type || "").toLowerCase().trim() === typeFilter;
+
+    if (!typeMatches) {
       return false;
     }
 
@@ -190,6 +206,26 @@ export default function HistoryPage() {
               {dateOptions.map((option) => (
                 <option key={option} value={option}>
                   {formatDateFilterLabel(option)}
+                </option>
+              ))}
+            </select>
+
+            <label className="text-xs font-semibold uppercase tracking-wide text-surface-500" htmlFor="anomaly-filter">
+              Anomalie
+            </label>
+            <label className="text-xs font-semibold uppercase tracking-wide text-surface-500" htmlFor="type-filter">
+              Type
+            </label>
+            <select
+              id="type-filter"
+              className="rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm text-surface-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              value={typeFilter}
+              onChange={(event) => setTypeFilter(event.target.value)}
+            >
+              <option value="all">Tous les types</option>
+              {typeOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option.charAt(0).toUpperCase() + option.slice(1)}
                 </option>
               ))}
             </select>

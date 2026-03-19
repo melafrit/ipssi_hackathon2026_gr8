@@ -1,15 +1,5 @@
 import React from "react";
-
-const champsExtraits = [
-  { key: "date", label: "Date" },
-  { key: "siren", label: "SIREN" },
-  { key: "siret", label: "SIRET" },
-  { key: "company", label: "Entreprise" },
-  { key: "city", label: "Ville" },
-  { key: "client", label: "Client" },
-  { key: "total_ht", label: "Total HT" },
-  { key: "total_ttc", label: "Total TTC" },
-];
+import { getFieldsForDocumentType } from "../config/documentFields";
 
 function buildPagesLabel(pages) {
   if (!pages) {
@@ -26,6 +16,7 @@ export default function OcrResultCard({ result }) {
 
   const sortedResult = result.sorted_result || result.goldPayload?.data || {};
   const extractedText = typeof result.text === "string" ? result.text.trim() : "";
+  const champsExtraits = getFieldsForDocumentType(sortedResult.type || result.type);
 
   return (
     <div className="mt-3 rounded-xl border border-surface-200 bg-white overflow-hidden">

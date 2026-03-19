@@ -19,6 +19,12 @@ const EXTRACTED_DOCUMENT_FIELDS = [
   "client",
   "total_ht",
   "total_ttc",
+  "iban",
+  "valid_until",
+  "quote_date",
+  "sender_city",
+  "sender",
+  "receiver",
 ];
 
 function pickExtractedDocumentPayload(body) {
