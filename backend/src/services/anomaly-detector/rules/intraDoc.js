@@ -12,6 +12,14 @@ function isValidSiret(siret) {
   return sum % 10 === 0;
 }
 
+function parseAmount(value) {
+  const s = String(value)
+    .replace(/[€$£\s]/g, "")
+    .replace(",", ".");
+
+  return Number(s);
+}
+
 function checkIntraDoc(doc) {
   const anomalies = [];
   const docId = doc.id || "doc inconnu";
@@ -36,8 +44,8 @@ function checkIntraDoc(doc) {
   }
 
   if (doc.type === "Facture") {
-    const ht = Number(doc.total_ht);
-    const ttc = Number(doc.total_ttc);
+    const ht = parseAmount(doc.total_ht);
+    const ttc = parseAmount(doc.total_ttc);
 
     if (!Number.isFinite(ht) || !Number.isFinite(ttc) || ht <= 0 || ttc <= 0) {
       anomalies.push({
@@ -58,7 +66,7 @@ function checkIntraDoc(doc) {
   }
 
   if (doc.type === "Devis") {
-    const ttc = Number(doc.total_ttc);
+    const ttc = parseAmount(doc.total_ttc);
     if (!Number.isFinite(ttc) || ttc <= 0) {
       anomalies.push({
         type: "MONTANT_DEVIS_INVALIDE",
