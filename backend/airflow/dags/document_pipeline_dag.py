@@ -16,7 +16,7 @@ from airflow.operators.python import PythonOperator
 PROJECT_ROOT = Path(os.getenv("PROJECT_ROOT", "/opt/project"))
 DATA_LAKE_DIR = PROJECT_ROOT / "backend" / "data_lake"
 INPUT_DIR = Path(
-    os.getenv("AIRFLOW_PIPELINE_INPUT_DIR", str(DATA_LAKE_DIR / "incoming"))
+    os.getenv("AIRFLOW_PIPELINE_INPUT_DIR", str(DATA_LAKE_DIR / "bronze"))
 )
 WORK_DIR = Path(
     os.getenv("AIRFLOW_PIPELINE_WORK_DIR", str(DATA_LAKE_DIR / "_airflow"))
